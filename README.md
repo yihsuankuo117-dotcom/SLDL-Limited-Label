@@ -5,11 +5,11 @@
 ## Demos
 
 1. `demo1_semi_supervised/`：比較少量標記資料下的 Supervised Learning、Pseudo-labeling 與 FixMatch。
-2. `demo2_active_learning/`：使用 modAL 比較 Random Sampling 與 Uncertainty Sampling，觀察標記資料預算增加時的模型表現。
+2. `demo2_active_learning/`：比較 Random Sampling、Uncertainty Sampling 與 Core-set，觀察標記資料預算增加時的模型表現。執行方式見 [`demo2_active_learning/README.md`](demo2_active_learning/README.md)，notebook 在 `notebooks/demo2_active_learning.ipynb`。
 
 ## Environment
 
-建議 Python 3.10 或 3.11。所有組員請使用相同 Python 版本及 `requirements.txt`。
+建議 Python 3.10–3.13（學校 ds04 使用 3.12）。所有組員請使用 `requirements.txt`。
 
 ```bash
 # 建立虛擬環境
@@ -32,6 +32,14 @@ https://pytorch.org/get-started/locally/
 ```bash
 python -c "import torch, torchvision, sklearn; print(torch.__version__); print(torchvision.__version__); print(sklearn.__version__)"
 ```
+
+## GPU / CPU 分工
+
+需要 GPU 的步驟放在學校 ds04 上跑，產出的小檔案（例如特徵檔）再拿到任何電腦上用 CPU 執行。Demo 2 只有 `extract_features.py` 需要 GPU，細節見 `demo2_active_learning/README.md`。
+
+## Notebook 輸出
+
+第一次 clone 後請在 repo 裡執行一次 `nbstripout --install`，commit 時會自動清掉 notebook 輸出，避免組員之間的 merge 衝突。
 
 ## Data
 

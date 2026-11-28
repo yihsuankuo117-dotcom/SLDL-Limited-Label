@@ -15,3 +15,6 @@ data/*
 *.pth
 *.ckpt
 *.log
+
+# Demo 2 learning-curve CSVs are small and are loaded by the notebook
+!demo2_active_learning/results/*.csv
