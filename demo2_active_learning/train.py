@@ -26,9 +26,9 @@ def main():
     ap.add_argument("--features", default=str(DEFAULT_FEATURES))
     ap.add_argument("--strategies", nargs="+", default=["random", "entropy", "margin", "coreset"])
     ap.add_argument("--seeds", type=int, default=5)
-    ap.add_argument("--n-init", type=int, default=100)
-    ap.add_argument("--batch", type=int, default=100)
-    ap.add_argument("--rounds", type=int, default=20)
+    ap.add_argument("--n-init", type=int, default=50)
+    ap.add_argument("--batch", type=int, default=50)
+    ap.add_argument("--rounds", type=int, default=39)   # 50, 100, ..., 250, ..., 2000 labels
     ap.add_argument("--out", default=str(HERE / "results" / "curves_cifar10.csv"))
     args = ap.parse_args()
 

@@ -18,7 +18,7 @@ def default_model():
 
 
 def run_al(X_train, y_train, X_test, y_test, strategy="entropy",
-           n_init=100, batch=100, rounds=20, seed=0, model_fn=default_model,
+           n_init=50, batch=50, rounds=39, seed=0, model_fn=default_model,
            verbose=False):
     """Run one active learning experiment.
 
