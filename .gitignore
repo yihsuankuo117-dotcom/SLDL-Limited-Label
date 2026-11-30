@@ -18,3 +18,5 @@ data/*
 
 # Demo 2 learning-curve CSVs are small and are loaded by the notebook
 !demo2_active_learning/results/*.csv
+!demo2_active_learning/results/*.json
+!demo2_active_learning/results/*.npz
