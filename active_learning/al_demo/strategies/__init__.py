@@ -6,6 +6,7 @@ Every strategy has the same signature:
 
 `model` is a fitted sklearn classifier with `predict_proba`.
 """
+from .badge import badge
 from .coreset import coreset
 from .random_sampling import random_sampling
 from .uncertainty_sampling import entropy, least_confidence, margin
@@ -16,4 +17,5 @@ STRATEGIES = {
     "margin": margin,
     "entropy": entropy,
     "coreset": coreset,
+    "badge": badge,
 }

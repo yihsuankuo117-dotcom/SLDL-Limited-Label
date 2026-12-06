@@ -3,7 +3,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 COLORS = {"random": "#7f7f7f", "least_confidence": "#ff7f0e", "margin": "#2ca02c",
-          "entropy": "#1f77b4", "coreset": "#9467bd"}
+          "entropy": "#1f77b4", "coreset": "#9467bd", "badge": "#d62728"}
 
 
 def plot_curves(curves, ax=None, title="Test accuracy vs. labeling budget"):
@@ -25,7 +25,7 @@ def plot_curves(curves, ax=None, title="Test accuracy vs. labeling budget"):
 
 def plot_query_classes(y_train, queried_by_strategy, class_names=None, ax=None):
     """How many queried examples fell in each class, per strategy."""
-    ax = ax or plt.subplots(figsize=(8, 3.5))[1]
+    ax = ax or plt.subplots(figsize=(11, 4))[1]
     n_cls = int(y_train.max()) + 1
     names = list(queried_by_strategy)
     w = 0.8 / len(names)
@@ -37,5 +37,5 @@ def plot_query_classes(y_train, queried_by_strategy, class_names=None, ax=None):
     ax.set_xticklabels(class_names or range(n_cls), rotation=30)
     ax.set_ylabel("# queried")
     ax.set_title("Which classes did each strategy ask about?")
-    ax.legend()
+    ax.legend(ncol=3, fontsize=9)
     return ax

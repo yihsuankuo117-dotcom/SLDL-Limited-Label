@@ -3,7 +3,7 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]   # repo root (sldl-limited-labels/)
 DEFAULT_FEATURES = ROOT / "data" / "cifar10_resnet18.npz"
 
 CIFAR10_CLASSES = ["airplane", "automobile", "bird", "cat", "deer",
@@ -11,12 +11,12 @@ CIFAR10_CLASSES = ["airplane", "automobile", "bird", "cat", "deer",
 
 
 def load_features(path=DEFAULT_FEATURES):
-    """Pre-extracted CIFAR-10 features (see demo2_active_learning/extract_features.py)."""
+    """Pre-extracted CIFAR-10 features (see active_learning/scripts/extract_features.py)."""
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(
-            f"{path} not found. Run `python demo2_active_learning/extract_features.py` "
-            "or download the feature file as described in demo2_active_learning/README.md.")
+            f"{path} not found. Run `python active_learning/scripts/extract_features.py` "
+            "or `git pull` to get the feature file that ships with the repo (see active_learning/README.md).")
     d = np.load(path)
     return (d["X_train"].astype(np.float32), d["y_train"].astype(np.int64),
             d["X_test"].astype(np.float32), d["y_test"].astype(np.int64))

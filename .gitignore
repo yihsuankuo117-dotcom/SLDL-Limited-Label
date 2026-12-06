@@ -1,22 +1,29 @@
-.venv/
-venv/
-__pycache__/
-*.py[cod]
-.ipynb_checkpoints/
-.env
-.DS_Store
-
-# Datasets and generated artifacts
+# 資料集：CIFAR-10 原始圖片由程式自動下載，不進 git；
+# 抽好的特徵檔 data/cifar10_resnet18.npz 要進 git（clone 後就能直接跑）
 data/*
-!data/README.md
-**/results/*
-!**/results/.gitkeep
+!data/.gitkeep
+!data/cifar10_resnet18.npz
+
+# 模型權重
 *.pt
 *.pth
 *.ckpt
-*.log
+*.safetensors
+*.h5
 
-# Demo 2 learning-curve CSVs are small and are loaded by the notebook
-!demo2_active_learning/results/*.csv
-!demo2_active_learning/results/*.json
-!demo2_active_learning/results/*.npz
+# 影片
+*.mp4
+*.mov
+*.mkv
+*.avi
+
+# 暫存檔
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+.DS_Store
+Thumbs.db
+*.log
+*.tmp

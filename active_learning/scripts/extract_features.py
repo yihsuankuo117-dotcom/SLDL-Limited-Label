@@ -4,8 +4,8 @@ Needs torch + torchvision. Uses CUDA if available (ds04: ~1-2 min), else Apple M
 (CPU: roughly 10-30 min). Output: data/cifar10_resnet18.npz with float16 arrays
 X_train (50000, 512), y_train, X_test (10000, 512), y_test.
 
-    python demo2_active_learning/extract_features.py
-    python demo2_active_learning/extract_features.py --limit 512   # quick check on a few images
+    python scripts/extract_features.py
+    python scripts/extract_features.py --limit 512   # quick check on a few images
 """
 import argparse
 import time
@@ -16,7 +16,7 @@ import torch
 from torch.utils.data import DataLoader, Subset
 from torchvision import datasets, models, transforms
 
-ROOT = Path(__file__).resolve().parents[1]   # repo root
+ROOT = Path(__file__).resolve().parents[2]   # repo root (sldl-limited-labels/)
 
 
 def pick_device():

@@ -2,9 +2,9 @@
 
 Examples
 --------
-    python demo2_active_learning/train.py                      # CIFAR-10 features, full setting
-    python demo2_active_learning/train.py --dataset digits \
-        --n-init 20 --batch 10 --rounds 15 --out demo2_active_learning/results/curves_digits.csv   # 30-second smoke test
+    python scripts/train.py                      # CIFAR-10 (run inside active_learning/) features, full setting
+    python scripts/train.py --dataset digits \
+        --n-init 10 --batch 10 --rounds 24 --out results/curves_digits.csv   # ~10-second smoke test (10 ... 250 labels)
 """
 import argparse
 import sys
@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pandas as pd
 
-HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
+HERE = Path(__file__).resolve().parents[1]          # active_learning/
+sys.path.insert(0, str(HERE / "al_demo"))
 
 from al_loop import run_al  # noqa: E402
 from utils.data import DEFAULT_FEATURES, load_dataset  # noqa: E402
@@ -24,7 +24,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dataset", default="cifar10", choices=["cifar10", "digits"])
     ap.add_argument("--features", default=str(DEFAULT_FEATURES))
-    ap.add_argument("--strategies", nargs="+", default=["random", "entropy", "margin", "coreset"])
+    ap.add_argument("--strategies", nargs="+", default=["random", "least_confidence", "entropy", "margin", "coreset", "badge"])
     ap.add_argument("--seeds", type=int, default=5)
     ap.add_argument("--n-init", type=int, default=50)
     ap.add_argument("--batch", type=int, default=50)
