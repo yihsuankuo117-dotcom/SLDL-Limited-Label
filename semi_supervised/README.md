@@ -67,7 +67,7 @@ jupyter lab demo_semi_supervised.ipynb
 ```
 Notebook 只讀 `results/` 的紀錄，不會重新訓練：250 張標籤長什麼樣子 → 兩個方法的核心 loss → 弱 / 強增強範例 → 準確率曲線 → 偽標籤品質 → confusion matrix → FixMatch 的偽標籤範例 → 小結。
 
-Commit 前請先清除輸出：`nbstripout demo_semi_supervised.ipynb`。
+repo 裡的 notebook 已經附上執行結果，在 GitHub 上點開就能直接看到所有圖表（不必自己執行）。
 
 ## Results
 ds04（NVIDIA GB10）上各訓練 2^16 = 65,536 步，seed 0，1 個 fold。訓練時間：Supervised 約 1.4 小時、Pseudo-Label 約 1.7 小時、FixMatch 約 2 小時（約 0.13 秒／步）。
