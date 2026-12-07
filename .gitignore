@@ -27,3 +27,7 @@ venv/
 Thumbs.db
 *.log
 *.tmp
+
+# Demo 1 的假資料測試輸出
+semi_supervised/results_synthetic/
+semi_supervised/logs/

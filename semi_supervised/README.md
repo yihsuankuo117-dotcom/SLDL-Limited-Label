@@ -70,14 +70,22 @@ Notebook 只讀 `results/` 的紀錄，不會重新訓練：250 張標籤長什�
 Commit 前請先清除輸出：`nbstripout demo_semi_supervised.ipynb`。
 
 ## Results
-（訓練完成後填入 `results/figures/summary.md` 的表格與圖）
+ds04（NVIDIA GB10）上各訓練 2^16 = 65,536 步，seed 0，1 個 fold。訓練時間：Supervised 約 1.4 小時、Pseudo-Label 約 1.7 小時、FixMatch 約 2 小時（約 0.13 秒／步）。
 
-| 方法 | 步數 | 測試準確率 |
-| --- | --- | --- |
-| Supervised only | 65,536 | 待補 |
-| Pseudo-Label | 65,536 | 待補 |
-| FixMatch | 65,536 | 待補 |
-| FixMatch（論文，2^20 步，5 folds） | 1,048,576 | 94.93 ± 0.65% |
+| 方法 | 步數 | 測試準確率（EMA，最終） | 無標籤圖信心 ≥ τ 的比例 | 這些偽標籤的正確率 |
+| --- | --- | --- | --- | --- |
+| Supervised only | 65,536 | 43.73% | – | – |
+| Pseudo-Label | 65,536 | 43.05% | 81.2% | 44.5% |
+| **FixMatch** | 65,536 | **90.20%** | 91.5% | 93.5% |
+| FixMatch（論文，2^20 步，5 folds） | 1,048,576 | 94.93 ± 0.65% | | |
+
+![accuracy curves](results/figures/accuracy_curves.png)
+![pseudo-label quality](results/figures/pseudo_label_quality.png)
+
+**解讀**
+- **FixMatch** 只用論文 1/16 的步數就從 43.7% 進步到 90.2%：偽標籤來自弱增強圖（容易、可靠，正確率約 93%），卻要求模型在強增強圖上答對，迫使模型學到穩健的特徵。
+- **Pseudo-Label** 幾乎沒有超越 Supervised：只看過 250 張圖的模型對 80% 的無標籤圖「很有信心」，但其中只有約 45% 正確。模型拿自己的錯誤答案訓練自己（**confirmation bias**），而且在同一張圖上算 loss，偽標籤本來就是模型自己的預測，幾乎沒有新資訊（loss_u 接近 0）。這和文獻中 Pseudo-Label 在 CIFAR-10 / 250 標籤時表現有限的結果一致，也正是 FixMatch 加入「強增強一致性」的動機。
+- 只有 1 個 seed／fold，數字會隨抽到的 250 張圖變動；論文用 5 個 fold 取平均。
 
 ## Files
 ```
