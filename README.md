@@ -4,7 +4,7 @@
 
 | Demo | 主題 | 入口 |
 |---|---|---|
-| Demo 1 | 半監督學習（Pseudo-Label） | [semi_supervised/](semi_supervised/README.md) |
+| Demo 1 | 半監督學習（Supervised vs. Pseudo-Label vs. FixMatch） | [semi_supervised/](semi_supervised/README.md) |
 | Demo 2 | 主動學習（Active Learning） | [active_learning/](active_learning/README.md) |
 
 ## Repo 結構

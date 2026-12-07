@@ -1,0 +1,5 @@
+{
+  "run": "supervised_250_seed0",
+  "iters": 65536,
+  "test_acc_ema": 0.4372999966144562
+}

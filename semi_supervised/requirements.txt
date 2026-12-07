@@ -1,1 +1,12 @@
-# 待補：Demo 1 所需套件
+# Demo 1 (semi-supervised). PyTorch / torchvision: install the build for your machine from
+# https://pytorch.org/get-started/locally/  (ds04: already in ~/.venv; Mac: plain `pip install torch torchvision`)
+torch>=2.2
+torchvision>=0.17
+numpy>=1.26
+pandas>=2.1
+matplotlib>=3.8
+scikit-learn>=1.4
+Pillow
+jupyterlab
+ipykernel
+nbstripout

@@ -1,0 +1,5 @@
+{
+  "run": "pseudo_label_250_seed0",
+  "iters": 65536,
+  "test_acc_ema": 0.43050000071525574
+}

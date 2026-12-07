@@ -1,0 +1,21 @@
+{
+  "method": "pseudo_label",
+  "num_labels": 250,
+  "seed": 0,
+  "iters": 65536,
+  "batch_size": 64,
+  "mu": 7,
+  "lr": 0.03,
+  "momentum": 0.9,
+  "weight_decay": 0.0005,
+  "ema": 0.999,
+  "tau": 0.95,
+  "lambda_u": 1.0,
+  "pl_warmup": 0.4,
+  "eval_every": 1024,
+  "log_every": 128,
+  "workers": 8,
+  "amp": true,
+  "synthetic": false,
+  "out_dir": "/homes/b12303066/SLDL-Limited-Label/semi_supervised/results"
+}
