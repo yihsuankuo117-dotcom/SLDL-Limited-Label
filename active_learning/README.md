@@ -81,7 +81,6 @@ active_learning/
 ├─ scripts/
 │  ├─ extract_features.py       # GPU：CIFAR-10 → ResNet-18 特徵
 │  ├─ train.py                  # CPU：所有策略 × seeds → results/*.csv
-│  ├─ train_cnn.py              # GPU：每輪從頭訓練小型 CNN（train_resnet.py 共用它的訓練迴圈）
 │  └─ train_resnet.py           # GPU：每輪重新訓練整個 ResNet-18（從頭 / --pretrained fine-tune）
 └─ results/                     # curves_*.csv（會 commit）
 ```

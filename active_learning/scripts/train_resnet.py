@@ -1,12 +1,13 @@
 """Active learning on CIFAR-10 images with a ResNet-18 retrained FROM SCRATCH every round.
 
-Larger-budget companion of scripts/train_cnn.py (same idea, bigger network, more labels):
+Each round a fresh network is trained on the labeled images only, then used to score the pool:
   * model: ResNet-18 (CIFAR variant: 3x3 stem, no max-pool), no pre-training, 512-d embedding
   * strategies: random, least_confidence, entropy, badge (reused unchanged from al_demo/strategies/)
   * budget: 500 random labels, then +500 per round up to 5000 (10 points)
   * 5 seeds (0-4); each seed has its own initial 500, shared by all 3 strategies
-As in train_cnn.py, the strategies receive the network's penultimate embeddings plus its last
-linear layer, so entropy uses the ResNet's softmax and BADGE its true last-layer gradient
+The strategies receive the network's penultimate embeddings E plus its last linear layer
+(LastLayer below: predict_proba(E) = softmax(E W^T + b), exactly the network's own output), so
+least confidence / entropy use the ResNet's softmax and BADGE its true last-layer gradient
 embedding (Ash et al., 2020, who also retrain ResNet-18 from scratch every round).
 
 Needs torch + torchvision + pandas and a CUDA GPU (mixed precision is used automatically).
@@ -29,6 +30,7 @@ so an interrupted run can be continued with --resume.
 """
 import argparse
 import json
+import math
 import sys
 import time
 from pathlib import Path
@@ -37,12 +39,113 @@ import numpy as np
 import pandas as pd
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 from torchvision import models
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import train_cnn as base  # noqa: E402  (data loading, augmentation, training loop, LastLayer)
+HERE = Path(__file__).resolve().parents[1]          # active_learning/
+ROOT = HERE.parent                                  # repo root
+sys.path.insert(0, str(HERE / "al_demo"))
 
-HERE = base.HERE
+from strategies import STRATEGIES  # noqa: E402
+
+MEAN = torch.tensor([0.4914, 0.4822, 0.4465]).view(1, 3, 1, 1)
+STD = torch.tensor([0.2470, 0.2435, 0.2616]).view(1, 3, 1, 1)
+
+
+# --------------------------------------------------------------------------- data
+def pick_device():
+    if torch.cuda.is_available():
+        return torch.device("cuda")
+    if getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():
+        return torch.device("mps")
+    return torch.device("cpu")
+
+
+def load_cifar10(data_dir, device, limit_test=None):
+    """All of CIFAR-10 as normalized float tensors on `device` (~700 MB on GPU)."""
+    from torchvision import datasets
+    tr = datasets.CIFAR10(data_dir, train=True, download=True)
+    te = datasets.CIFAR10(data_dir, train=False, download=True)
+
+    def to_tensor(ds, n=None):
+        x = torch.from_numpy(ds.data[:n]).permute(0, 3, 1, 2).float().div_(255)
+        x = (x - MEAN) / STD
+        return x.to(device), np.asarray(ds.targets[:n], dtype=np.int64)
+
+    X_tr, y_tr = to_tensor(tr)
+    X_te, y_te = to_tensor(te, limit_test)
+    return X_tr, y_tr, X_te, y_te
+
+
+def augment(x):
+    """Random crop (pad 4) + horizontal flip, done on the GPU for the whole batch."""
+    n = x.shape[0]
+    x = F.pad(x, (4, 4, 4, 4), mode="reflect")
+    dx = torch.randint(0, 9, (n,), device=x.device)
+    dy = torch.randint(0, 9, (n,), device=x.device)
+    ar = torch.arange(32, device=x.device)
+    rows = (dy[:, None] + ar[None, :])[:, None, :, None].expand(n, 3, 32, 40)
+    cols = (dx[:, None] + ar[None, :])[:, None, None, :].expand(n, 3, 32, 32)
+    x = x.gather(2, rows).gather(3, cols)          # (n,3,40,40) -> (n,3,32,40) -> (n,3,32,32)
+    flip = torch.rand(n, device=x.device) < 0.5
+    x[flip] = x[flip].flip(3)
+    return x
+
+
+# --------------------------------------------------------------------------- training
+def train_net(X, y, device, seed, model_fn, epochs=40, min_steps=400, bs=64, lr=0.05, wd=5e-4,
+              amp=False):
+    """Train a fresh network (built by model_fn) on the labeled images (X already on device).
+
+    Number of SGD steps = max(min_steps, epochs * n / bs): small labeled sets still get enough
+    updates, large ones get `epochs` passes. One-cycle learning-rate schedule.
+    amp=True uses mixed precision on CUDA (bf16 if supported, else fp16) for speed.
+    """
+    torch.manual_seed(seed)
+    model = model_fn().to(device)
+    use_amp = amp and device.type == "cuda"
+    amp_dtype = torch.bfloat16 if use_amp and torch.cuda.is_bf16_supported() else torch.float16
+    scaler = torch.amp.GradScaler("cuda", enabled=use_amp and amp_dtype == torch.float16)
+    opt = torch.optim.SGD(model.parameters(), lr=lr, momentum=0.9, weight_decay=wd, nesterov=True)
+    n = len(X)
+    bs = min(bs, n)
+    steps = max(min_steps, math.ceil(epochs * n / bs))
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=lr, total_steps=steps, pct_start=0.15)
+    y = torch.as_tensor(y, device=device)
+    g = torch.Generator(device="cpu").manual_seed(seed)
+    model.train()
+    for _ in range(steps):
+        idx = torch.randint(0, n, (bs,), generator=g).to(device)
+        with torch.autocast(device.type, dtype=amp_dtype, enabled=use_amp):
+            loss = F.cross_entropy(model(augment(X[idx])), y[idx])
+        opt.zero_grad(set_to_none=True)
+        scaler.scale(loss).backward()
+        scaler.step(opt)
+        scaler.update()
+        sched.step()
+    return model.eval()
+
+
+class LastLayer:
+    """sklearn-style view of the network's final linear layer: predict_proba(E) = softmax(E W^T + b).
+
+    Fed to the existing strategies together with the embeddings E, so they see exactly the
+    network's probabilities; badge's gradient embedding (p - onehot) (x) [e, 1] is then the true
+    last-layer gradient.
+    """
+
+    def __init__(self, model):
+        self.W = model.fc.weight.detach().float().cpu().numpy()
+        self.b = model.fc.bias.detach().float().cpu().numpy()
+
+    def predict_proba(self, E):
+        z = E @ self.W.T + self.b
+        z -= z.max(1, keepdims=True)
+        p = np.exp(z)
+        return p / p.sum(1, keepdims=True)
+
+
+# --------------------------------------------------------------------------- models
 
 
 class ResNet18(nn.Module):
@@ -87,8 +190,8 @@ class ResNet18Pretrained(nn.Module):
         self.body = net
         self.size = size
         # x_cifar_norm -> pixel in [0,1] -> ImageNet-normalized:  x * scale + shift
-        scale = base.STD / IMAGENET_STD
-        shift = (base.MEAN - IMAGENET_MEAN) / IMAGENET_STD
+        scale = STD / IMAGENET_STD
+        shift = (MEAN - IMAGENET_MEAN) / IMAGENET_STD
         self.register_buffer("scale", scale)
         self.register_buffer("shift", shift)
 
@@ -110,7 +213,7 @@ def embed_all(model, X, bs=1000):
 
 def run_one(X_tr, y_tr, X_te, y_te, strategy, seed, device, n_init, batch, rounds, train_kw,
             model_fn=ResNet18):
-    query = base.STRATEGIES[strategy]
+    query = STRATEGIES[strategy]
     rng = np.random.default_rng(seed)
     is_labeled = np.zeros(len(y_tr), dtype=bool)
     is_labeled[np.random.default_rng(seed).choice(len(y_tr), n_init, replace=False)] = True
@@ -119,9 +222,9 @@ def run_one(X_tr, y_tr, X_te, y_te, strategy, seed, device, n_init, batch, round
     for r in range(rounds + 1):
         t0 = time.time()
         lab = np.flatnonzero(is_labeled)
-        model = base.train_cnn(X_tr[torch.as_tensor(lab, device=device)], y_tr[lab], device,
-                               seed=seed * 1000 + r, model_fn=model_fn, **train_kw)
-        head = base.LastLayer(model)
+        model = train_net(X_tr[torch.as_tensor(lab, device=device)], y_tr[lab], device,
+                          seed=seed * 1000 + r, model_fn=model_fn, **train_kw)
+        head = LastLayer(model)
         acc = float((head.predict_proba(embed_all(model, X_te)).argmax(1) == y_te).mean())
         rows.append(dict(round=r, n_labels=len(lab), acc=acc, strategy=strategy, seed=seed,
                          seconds=round(time.time() - t0, 1)))
@@ -144,7 +247,7 @@ PRESETS = {
     "scratch": dict(strategies=["random", "least_confidence", "entropy", "badge"], seeds=[0, 1, 2, 3, 4],
                     n_init=500, batch=500, rounds=9, epochs=50, min_steps=500, bs=128, lr=0.1,
                     out=str(HERE / "results" / "curves_cifar10_resnet18.csv")),
-    # ImageNet-pretrained ResNet-18, fine-tuned: 50 -> 2000 labels (same budgets as train.py / train_cnn.py),
+    # ImageNet-pretrained ResNet-18, fine-tuned: 50 -> 2000 labels (same budgets as train.py),
     # 6 strategies, seed 0 (add more with --seeds 0 1 2). Lower learning rate for fine-tuning.
     "pretrained": dict(strategies=ALL6, seeds=[0], n_init=50, batch=50, rounds=39,
                        epochs=30, min_steps=200, bs=64, lr=0.01,
@@ -154,7 +257,7 @@ PRESETS = {
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--data-dir", default=str(base.ROOT / "data"))
+    ap.add_argument("--data-dir", default=str(ROOT / "data"))
     ap.add_argument("--pretrained", action="store_true",
                     help="fine-tune ImageNet-pretrained ResNet-18 instead of training from scratch")
     # defaults depend on the mode; see PRESETS below
@@ -190,10 +293,10 @@ def main():
         args.epochs, args.min_steps, args.bs = 1, 20, 16
         args.out = str(Path(args.out).with_name(Path(args.out).stem + "_smoke.csv"))
 
-    device = base.pick_device()
+    device = pick_device()
     print("device:", device, torch.cuda.get_device_name(0) if device.type == "cuda" else "")
     torch.backends.cudnn.benchmark = True
-    X_tr, y_tr, X_te, y_te = base.load_cifar10(args.data_dir, device, limit_test=1000 if args.smoke else None)
+    X_tr, y_tr, X_te, y_te = load_cifar10(args.data_dir, device, limit_test=1000 if args.smoke else None)
     print(f"pool={tuple(X_tr.shape)}, test={tuple(X_te.shape)}")
     train_kw = dict(epochs=args.epochs, min_steps=args.min_steps, bs=args.bs, lr=args.lr, amp=True)
     model_fn = (lambda: ResNet18Pretrained(size=args.size)) if args.pretrained else ResNet18
@@ -230,8 +333,8 @@ def main():
         if args.smoke:
             fl_kw.update(epochs=1, min_steps=20)
         t = time.time()
-        model = base.train_cnn(X_tr, y_tr, device, seed=0, model_fn=model_fn, **fl_kw)
-        acc = float((base.LastLayer(model).predict_proba(embed_all(model, X_te)).argmax(1) == y_te).mean())
+        model = train_net(X_tr, y_tr, device, seed=0, model_fn=model_fn, **fl_kw)
+        acc = float((LastLayer(model).predict_proba(embed_all(model, X_te)).argmax(1) == y_te).mean())
         path = out.with_name(out.stem.replace("curves", "full_label_acc") + ".json")
         path.write_text(json.dumps({"acc": acc, "epochs": fl_kw["epochs"], "bs": fl_kw["bs"], "lr": fl_kw["lr"]}))
         print(f"full-label ({len(y_tr):,} labels, {fl_kw['epochs']} epochs): test acc {acc:.4f} "
