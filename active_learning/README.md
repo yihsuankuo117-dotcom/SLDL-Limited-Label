@@ -23,7 +23,7 @@
 
 > **為什麼不用 modAL？** modAL 0.4.x 已停止維護，在 scikit-learn ≥ 1.8 會出現
 > `check_X_y() got an unexpected keyword argument 'force_all_finite'`。
-> 核心迴圈只有幾十行，自己實作更好重現，也更適合教學（見 `al_demo/al_loop.py` 與 notebook 第 2 節）。
+> 核心迴圈只有幾十行，自己實作更好重現，也更適合教學（見 `al_demo/al_loop.py` 與 notebook 第 4 節的精簡版迴圈）。
 
 ## GPU / CPU 分工
 
@@ -68,10 +68,10 @@ jupyter lab demo_active_learning.ipynb
 ```
 notebook 只比較主要的 3 種方法（random、least confidence、entropy），架構和 Demo 1 的 notebook 相同：
 
-1. 資料：一開始隨機標註的 50 張圖
-2. 核心想法：三種方法只差「怎麼幫圖打分數」；least confidence 和 entropy 的差別
-3. 直覺：2D toy，uncertainty sampling 把點挑在決策邊界附近
-4. 實驗設定
+1. 直覺：2D toy，uncertainty sampling 把點挑在決策邊界附近
+2. 資料：一開始隨機標註的 50 張圖
+3. 核心想法：三種方法只差「怎麼幫圖打分數」；least confidence 和 entropy 的差別
+4. 實驗設定，以及實驗用的迴圈（精簡版）
 5. 結果：學習曲線，以及和 random 的差距（同一個 seed 相減）
 6. 為什麼標籤少時輸給 random：第一輪挑到的圖、類別分布、類別平衡、每批的多樣性
 7. 換成 fine-tune / 從頭訓練的 ResNet-18，結論還成立嗎
