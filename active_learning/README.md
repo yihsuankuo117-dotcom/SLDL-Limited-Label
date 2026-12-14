@@ -27,7 +27,7 @@
 
 ## GPU / CPU 分工
 
-只有**抽特徵**需要 GPU，其餘都在 CPU 上執行：
+主要流程只有**抽特徵**需要 GPU，其餘（`scripts/train.py`、notebook）都在 CPU 上執行。另外的 ResNet-18 實驗（`scripts/train_resnet.py`）也需要 GPU，見[下方](#換成整個網路訓練的-resnet-18需要-gpu)：
 
 ```
  ds04 (GPU)                               任何電腦 (CPU)
@@ -200,7 +200,8 @@ badge 從 2,000 張起就一直贏 random，比 least confidence / entropy（3,0
 | 環境 | Python | numpy | scikit-learn | 備註 |
 | --- | --- | --- | --- | --- |
 | ds04（ARM64, NVIDIA GB10, CUDA 13.0） | 3.12 | 2.5.4 | 1.9.1 | torch 2.14.1+cu130 |
-| Linux x86_64 CPU | 3.13 | 2.5.5 | 1.9.1 | digits 冒煙測試、notebook 全部執行通過 |
+| Linux x86_64 CPU | 3.13 | 2.5.5 | 1.9.1 | digits 冒煙測試、舊版 notebook 全部執行通過 |
+| Windows 11（RTX 4050 Laptop） | 3.14 | 2.4.6 | 1.9.0 | 新版 notebook 全部執行通過（pandas 3.0.3）；`train_resnet.py` 用 torch + CUDA |
 
 ## Environment
 
@@ -212,4 +213,4 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-PyTorch / torchvision 只有 `scripts/extract_features.py` 需要，請依照是否有 NVIDIA GPU 從官方頁面安裝：https://pytorch.org/get-started/locally/
+PyTorch / torchvision 只有 `scripts/extract_features.py` 和 `scripts/train_resnet.py` 需要（notebook 和 `scripts/train.py` 不需要），請依照是否有 NVIDIA GPU 從官方頁面安裝：https://pytorch.org/get-started/locally/

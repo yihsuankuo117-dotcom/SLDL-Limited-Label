@@ -1,5 +1,5 @@
 # Shared by both demos. PyTorch / torchvision: install from https://pytorch.org/get-started/locally/
-# (Demo 2's notebook and train.py do NOT need PyTorch; only extract_features.py does.)
+# (Demo 2's notebook and train.py do NOT need PyTorch; only extract_features.py and train_resnet.py do.)
 numpy>=1.26
 scipy>=1.11
 scikit-learn>=1.4
