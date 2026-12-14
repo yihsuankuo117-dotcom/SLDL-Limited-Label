@@ -23,7 +23,7 @@
 
 > **為什麼不用 modAL？** modAL 0.4.x 已停止維護，在 scikit-learn ≥ 1.8 會出現
 > `check_X_y() got an unexpected keyword argument 'force_all_finite'`。
-> 核心迴圈只有幾十行，自己實作更好重現，也更適合教學（見 `al_demo/al_loop.py` 與 notebook 第 3 節）。
+> 核心迴圈只有幾十行，自己實作更好重現，也更適合教學（見 `al_demo/al_loop.py` 與 notebook 第 2 節）。
 
 ## GPU / CPU 分工
 
@@ -56,7 +56,7 @@ scp ds04:~/SLDL-SemiSupervised-ActiveLearning/data/cifar10_resnet18.npz .\data\
 python scripts/train.py          # 6 策略 × 5 seeds（含補充資料的 3 種），輸出 results/curves_cifar10.csv
 python scripts/train.py --strategies random least_confidence entropy   # 只跑主要的 3 種
 ```
-沒有特徵檔也能先確認程式可以跑（sklearn 內建 digits，6 策略 × 5 seeds，10→250 張，約 10 秒）。這和 notebook 找不到特徵檔時的設定相同：
+沒有特徵檔也能先確認程式可以跑（sklearn 內建 digits，6 策略 × 5 seeds，10→250 張，約 10 秒）：
 ```bash
 python scripts/train.py --dataset digits --n-init 10 --batch 10 --rounds 24 \
     --out results/curves_digits.csv
@@ -66,7 +66,18 @@ python scripts/train.py --dataset digits --n-init 10 --batch 10 --rounds 24 \
 ```bash
 jupyter lab demo_active_learning.ipynb
 ```
-找不到特徵檔時，notebook 會自動改用 digits，方便先檢查流程。
+notebook 只比較主要的 3 種方法（random、least confidence、entropy），架構和 Demo 1 的 notebook 相同：
+
+1. 資料：一開始隨機標註的 50 張圖
+2. 核心想法：三種方法只差「怎麼幫圖打分數」；least confidence 和 entropy 的差別
+3. 直覺：2D toy，uncertainty sampling 把點挑在決策邊界附近
+4. 實驗設定
+5. 結果：學習曲線，以及和 random 的差距（同一個 seed 相減）
+6. 為什麼標籤少時輸給 random：第一輪挑到的圖、類別分布、類別平衡、每批的多樣性
+7. 換成 fine-tune / 從頭訓練的 ResNet-18，結論還成立嗎
+8. 小結
+
+notebook **不會重新跑完整實驗**，只讀取 `results/` 裡的結果畫圖，CPU 上幾分鐘就能跑完。需要特徵檔 `data/cifar10_resnet18.npz`（已在 repo）；為了顯示圖片，第一次執行若找不到 CIFAR-10 原始圖片，會自動下載到 repo 根目錄的 `data/cifar-10-batches-py/`（約 170 MB，和 Demo 1 共用，不會進 git）。第 7 節需要 `train_resnet.py` 的結果檔（已在 `results/`）。
 
 ## Files
 ```
@@ -77,7 +88,7 @@ active_learning/
 ├─ al_demo/
 │  ├─ al_loop.py                # run_al()：訓練 → 查詢 → 標註 的迴圈
 │  ├─ strategies/               # random / uncertainty / coreset / badge
-│  └─ utils/                    # data.py 載入特徵檔或 digits；plots.py 畫圖
+│  └─ utils/                    # data.py 載入特徵檔、CIFAR-10 圖片或 digits；plots.py 畫圖
 ├─ scripts/
 │  ├─ extract_features.py       # GPU：CIFAR-10 → ResNet-18 特徵
 │  ├─ train.py                  # CPU：所有策略 × seeds → results/*.csv
@@ -97,6 +108,7 @@ active_learning/
 
 - **Cold start**：標籤少時 uncertainty sampling 輸給 random（250 張：74.9% vs 72.5% / 71.7%）。least confidence 到 700 張、entropy 到 1,000 張以後才一直贏 random。
 - **標籤夠多以後才划算**：要達到 random 用 2,000 張的準確率（81.3%），least confidence 只要 1,350 張、entropy 1,400 張，約省下 30% 的標註。
+- **為什麼前期會輸**：模型還很弱時，uncertainty sampling 挑的圖集中在少數類別（到 2,000 張時最少的類別只有最多的約 1/3，random 約 0.77），同一批 50 張也彼此很像。細節見 notebook 第 6 節。
 
 ## 換成整個網路訓練的 ResNet-18（需要 GPU）
 
@@ -142,7 +154,7 @@ CIFAR-10 會自動下載到 repo 根目錄的 `data/`（已經有的話可以用
 
 ## 補充資料：其他 query strategies
 
-主要比較只用上面 3 種方法。以下 3 種也有實作，`scripts/train.py` 預設會一起跑，notebook 的圖表只顯示主要 3 種（要顯示全部，把 notebook 第一個 code cell 的 `PLOT_STRATEGIES` 改成 6 種即可）。
+主要比較只用上面 3 種方法。以下 3 種也有實作，`scripts/train.py` 預設會一起跑，notebook 只比較主要 3 種；這 3 種的結果也在同一個 `results/curves_cifar10.csv` 裡，可以用 `al_demo/utils/plots.py` 的 `plot_curves` 自行畫出。
 
 | 策略 | 檔案 | 想法 |
 | --- | --- | --- |

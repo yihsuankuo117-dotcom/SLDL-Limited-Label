@@ -23,6 +23,28 @@ def plot_curves(curves, ax=None, title="Test accuracy vs. labeling budget"):
     return ax
 
 
+def plot_gap_vs_random(curves, ax=None, strategies=None, title="Accuracy gain over random sampling"):
+    """Accuracy minus random's accuracy, paired by seed (same seed = same initial labels),
+    mean ± std over seeds. Above 0 = better than random."""
+    ax = ax or plt.subplots(figsize=(7, 4))[1]
+    wide = curves.pivot_table(index=["seed", "n_labels"], columns="strategy", values="acc")
+    for s in strategies or [c for c in wide.columns if c != "random"]:
+        if s == "random" or s not in wide:
+            continue
+        gap = ((wide[s] - wide["random"]) * 100).groupby("n_labels").agg(["mean", "std"])
+        c = COLORS.get(s)
+        ax.plot(gap.index, gap["mean"], label=s, color=c, lw=2)
+        ax.fill_between(gap.index, gap["mean"] - gap["std"].fillna(0), gap["mean"] + gap["std"].fillna(0),
+                        color=c, alpha=0.15)
+    ax.axhline(0, c="k", lw=1)
+    ax.set_xlabel("number of labeled examples")
+    ax.set_ylabel("accuracy − random (percentage points)")
+    ax.set_title(title)
+    ax.grid(alpha=0.3)
+    ax.legend()
+    return ax
+
+
 def plot_query_classes(y_train, queried_by_strategy, class_names=None, ax=None):
     """How many queried examples fell in each class, per strategy."""
     ax = ax or plt.subplots(figsize=(11, 4))[1]

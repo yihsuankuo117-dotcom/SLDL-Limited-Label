@@ -31,6 +31,40 @@ def load_digits_split(seed=0):
     return X_tr.astype(np.float32), y_tr, X_te.astype(np.float32), y_te
 
 
+CIFAR10_URL = "https://www.cs.toronto.edu/~kriz/cifar-10-python.tar.gz"
+
+
+def load_cifar10_images(data_dir=ROOT / "data"):
+    """CIFAR-10 training images as uint8 [50000, 32, 32, 3] plus labels, in the same order as the
+    feature file (both follow torchvision's order: data_batch_1 ... data_batch_5).
+
+    Only used to *show* images; no PyTorch needed. Reads `data_dir/cifar-10-batches-py/`, the same
+    folder torchvision (and Demo 1) uses; downloads it (~170 MB) on first use if it is missing.
+    """
+    import pickle
+    import tarfile
+    import urllib.request
+    folder = Path(data_dir) / "cifar-10-batches-py"
+    if not folder.exists():
+        Path(data_dir).mkdir(parents=True, exist_ok=True)
+        tar = Path(data_dir) / "cifar-10-python.tar.gz"
+        if not tar.exists():
+            print(f"downloading CIFAR-10 (~170 MB) to {tar} ...")
+            urllib.request.urlretrieve(CIFAR10_URL, tar)
+        with tarfile.open(tar) as f:
+            try:
+                f.extractall(data_dir, filter="data")     # safe extraction (Python >= 3.10.12 / 3.11.4)
+            except TypeError:                             # older Python without the filter argument
+                f.extractall(data_dir)
+    xs, ys = [], []
+    for i in range(1, 6):
+        with open(folder / f"data_batch_{i}", "rb") as f:
+            d = pickle.load(f, encoding="latin1")
+        xs.append(d["data"].reshape(-1, 3, 32, 32).transpose(0, 2, 3, 1))
+        ys.append(np.asarray(d["labels"], dtype=np.int64))
+    return np.concatenate(xs), np.concatenate(ys)
+
+
 def load_dataset(name="cifar10", path=DEFAULT_FEATURES):
     if name == "cifar10":
         return load_features(path)
